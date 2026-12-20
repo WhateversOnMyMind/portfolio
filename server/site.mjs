@@ -1,5 +1,6 @@
 import { timingSafeEqual, createHash } from "node:crypto";
-import { cleanProject, validId, mediaKey, contentType } from "./content.mjs";
+import { cleanProject } from "./content.mjs";
+import { validId, mediaKey, contentType } from "./fields.mjs";
 import { render } from "./generated.mjs";
 
 function authorized(request, password) {

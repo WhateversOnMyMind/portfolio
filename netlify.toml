@@ -1,5 +1,5 @@
 [build]
-  command = "npm run build"
+  command = "npm run build && node --no-experimental-require-module --test server/site.test.mjs"
   publish = "build"
 
 [build.environment]

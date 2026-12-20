@@ -1,6 +1,6 @@
 // One-time copy into an empty D1. No credentials or exported rows belong in Git.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { validId } from "../server/content.mjs";
+import { validId } from "../server/fields.mjs";
 
 const folder = ".migration";
 await mkdir(folder, {recursive:true, mode:0o700});

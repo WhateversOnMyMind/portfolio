@@ -2,7 +2,7 @@
 
 The public routes return the existing React layout as HTML. The browser takes over navigation, themes and the editor. The public feed includes only published projects. Project URLs use numeric IDs, with /projects/yut reserved for the 윷 post. The sitemap uses https://dongjae.xyz.
 
-Use Node 22.13 or newer. Run `npm ci`, `npm run build`, `CI=true npm test -- --runInBand` and `npm run test:server`. The build produces HTML in build/ and the shared renderer in server/generated.mjs. Run the build again after editing the React tree or public template.
+Use Node 22.13 or newer. Run `npm ci`, `npm run build`, `CI=true npm test -- --runInBand` and `npm run test:server`. The build produces HTML in build/ and the shared renderer and sanitizer bundles in server/. Netlify runs the server tests with Node’s require(ESM) support disabled to match the function runtime. Run the build again after editing the React tree or public template.
 
 ## Current Netlify deployment
 

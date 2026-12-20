@@ -1,6 +1,6 @@
 // Transitional Netlify adapter. The Cloudflare Worker does not import this file.
 import { AwsClient } from "aws4fetch";
-import { mediaKey } from "./content.mjs";
+import { mediaKey } from "./fields.mjs";
 import yut from "../src/yut.json" with {type:"json"};
 
 export function legacy(env) {

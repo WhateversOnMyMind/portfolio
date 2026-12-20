@@ -1,6 +1,13 @@
 import { build } from "esbuild";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 
+// Netlify disables require(ESM) in its Node runtime. Bundle sanitize-html
+// with its ESM parser so the function never has to require htmlparser2.
+await build({
+  entryPoints: ["sanitize-html"], outfile: "server/sanitizer.generated.cjs",
+  bundle: true, minify: true, format: "cjs", platform: "node", target: "node22",
+});
+
 // Bundle the public React tree once for both the static fallback and live requests.
 await build({
   entryPoints: ["server/render.jsx"], outfile: "server/generated.mjs",

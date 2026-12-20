@@ -1,5 +1,5 @@
 import { serve } from "./site.mjs";
-import { mediaKey } from "./content.mjs";
+import { mediaKey } from "./fields.mjs";
 
 function cloudflare({DB, MEDIA, R2_PUBLIC_URL}) {
   return {

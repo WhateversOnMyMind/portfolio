@@ -25,6 +25,7 @@ yarn-error.log*
 
 # Deployment, local database and generated public renderer
 /server/generated.mjs
+/server/sanitizer.generated.cjs
 /.wrangler
 /.dev.vars*
 /.netlify
