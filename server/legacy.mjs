@@ -3,7 +3,7 @@ import { AwsClient } from "aws4fetch";
 import { mediaKey } from "./content.mjs";
 import yut from "../src/yut.json" with {type:"json"};
 
-export function legacy(env, {offline = false} = {}) {
+export function legacy(env) {
   const setting = key => env[key] || env["REACT_APP_" + key];
   const root = setting("SUPABASE_URL")?.replace(/\/$/, "");
   const token = setting("SUPABASE_ANON_KEY");
@@ -31,7 +31,6 @@ export function legacy(env, {offline = false} = {}) {
   return {
     async list(table, admin) {
       const isProject = table === "projects";
-      if (offline) return isProject ? [yut] : [];
       const published = isProject && !admin ? "&status=eq.published" : "";
       const columns = isProject ? "id,title,body,date,created,flairs,status" : "id,url,caption,created";
       let rows;

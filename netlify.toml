@@ -4,6 +4,8 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Keep the existing exception for the non-secret bucket name only.
+  SECRETS_SCAN_OMIT_KEYS = "REACT_APP_R2_BUCKET_NAME"
 
 [functions]
   node_bundler = "esbuild"

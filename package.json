@@ -28,10 +28,9 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build",
+    "build": "react-scripts build && node scripts/render.mjs",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "postbuild": "node scripts/render.mjs",
     "export": "node scripts/export.mjs",
     "worker": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
