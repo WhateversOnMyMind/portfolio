@@ -1,22 +1,28 @@
-import { useState, useEffect, useCallback } from "react";
-import { supabase } from "./supabase";
-import { THEMES, ADMIN_PW, PAGES, GOOGLE_FONT } from "./constants";
+import { useState, useEffect, lazy, Suspense } from "react";
+import { api, login } from "./api";
+import { pagePath, projectPath, route, pageTitle } from "./routes";
+import { THEMES, PAGES, GOOGLE_FONT } from "./constants";
 import Nav from "./components/Nav";
 import AdminPasswordModal from "./components/AdminPasswordModal";
-import AdminPanel from "./components/AdminPanel";
 import PageContent from "./components/PageContent";
+import OsciArtPage from "./pages/OsciArtPage";
+import yut from "./yut.json";
 
-export default function App() {
+const AdminPanel = lazy(() => import("./components/AdminPanel"));
+
+export default function App({ path = "/", initialProjects = process.env.NODE_ENV === "development" ? [yut] : [], gallery = [] }) {
+    const [location, setLocation] = useState(path);
+    const { page, id } = route(location);
     const [theme, setTheme] = useState("black");
-    const [page, setPage] = useState("home");
     const [prevPage, setPrevPage] = useState(null);
     const [slideDir, setSlideDir] = useState(null);
     const [animating, setAnimating] = useState(false);
     const [adminOpen, setAdminOpen] = useState(false);
     const [adminUnlocked, setAdminUnlocked] = useState(false);
-    const [projects, setProjects] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [viewingProject, setViewingProject] = useState(null);
+    const [projects, setProjects] = useState(initialProjects);
+    const published = projects.filter(p => p.status === "published").sort((a,b) => b.created - a.created);
+    const viewingProject = published.find(p => Number(p.id) === id);
+    const current = id && !viewingProject ? "missing" : page;
     const [editingProject, setEditingProject] = useState(null);
     const [adminModalPw, setAdminModalPw] = useState("");
     const [adminErr, setAdminErr] = useState(false);
@@ -34,43 +40,59 @@ export default function App() {
         setTimeout(() => { setTheme(t); setDisplayTheme(t); setThemeTransitioning(false); }, 180);
     };
 
-    useEffect(() => { fetchProjects(); }, []);
+    useEffect(() => {
+        const back = () => {
+            setLocation(window.location.pathname);
+            setAdminOpen(false);
+        };
+        window.addEventListener("popstate", back);
+        return () => window.removeEventListener("popstate", back);
+    }, []);
 
-    const fetchProjects = async () => {
-        setLoading(true);
-        const { data, error } = await supabase.from("projects").select("*").order("created", { ascending: false });
-        if (!error && data) setProjects(data);
-        setLoading(false);
+    useEffect(() => { document.title = pageTitle(current, viewingProject); }, [current, viewingProject]);
+
+    useEffect(() => {
+        if (adminUnlocked) return;
+        let active = true;
+        api("projects").then(rows => { if (active) setProjects(rows); }).catch(console.error);
+        return () => { active = false; };
+    }, [adminUnlocked]);
+
+    const fetchProjects = async () => setProjects(await api("admin/projects"));
+
+    const go = path => {
+        setAdminOpen(false);
+        if (path === location) return;
+        const next = route(path).page;
+        if (page !== next && !animating) {
+            setPrevPage(page);
+            setSlideDir(PAGES.indexOf(next) > PAGES.indexOf(page) ? "left" : "right");
+            setAnimating(true);
+            setTimeout(() => { setAnimating(false); setPrevPage(null); setSlideDir(null); }, 350);
+        }
+        window.history.pushState(null, "", path);
+        setLocation(path);
+        window.scrollTo(0, 0);
     };
+    const navigate = to => go(pagePath(to));
+    const openProject = id => go(projectPath(id));
 
-    const navigate = useCallback((to) => {
-        if (to === page || animating) return;
-        const dir = PAGES.indexOf(to) > PAGES.indexOf(page) ? "left" : "right";
-        setPrevPage(page);
-        setSlideDir(dir);
-        setAnimating(true);
-        setPage(to);
-        setViewingProject(null);
-        setTimeout(() => { setAnimating(false); setPrevPage(null); setSlideDir(null); }, 350);
-    }, [page, animating]);
-
-    const submitAdminPw = () => {
-        if (adminModalPw === ADMIN_PW) { setAdminUnlocked(true); setAdminErr(false); }
-        else { setAdminErr(true); setAdminModalPw(""); }
+    const submitAdminPw = async () => {
+        try {
+            setProjects(await login(adminModalPw));
+            setAdminUnlocked(true);
+            setAdminErr(false);
+        } catch { setAdminErr(true); }
+        setAdminModalPw("");
     };
 
     const goAdmin = () => {
-        if (adminUnlocked) { setAdminOpen(true); setViewingProject(null); }
-        else { setAdminModalPw(""); setAdminErr(false); setAdminOpen(true); }
+        setAdminModalPw("");
+        setAdminErr(false);
+        setAdminOpen(true);
     };
 
-    const published = [...projects].filter(p => p.status === "published").sort((a, b) => b.created - a.created);
-
-    const openProject = (id) => {
-        const p = projects.find(x => x.id === id);
-        if (p) { if (page !== "projects") navigate("projects"); setViewingProject(p); }
-    };
-
+    if (page === "osci-art") return <OsciArtPage />;
     return (
         <div className="min-h-screen" style={{ background: "var(--bg)", fontFamily: "Arial, Helvetica, sans-serif", color: "var(--text)", opacity: themeTransitioning ? 0 : 1, transition: "opacity 0.18s ease" }}>
             <style>{`
@@ -97,7 +119,7 @@ export default function App() {
             `}</style>
 
             <Nav accent={accent} page={page} adminOpen={adminOpen} adminUnlocked={adminUnlocked}
-                 theme={theme} switchTheme={switchTheme} navigate={(to) => { setAdminOpen(false); navigate(to); }} goAdmin={goAdmin} />
+                 theme={theme} switchTheme={switchTheme} navigate={navigate} goAdmin={goAdmin} />
 
             {adminOpen && !adminUnlocked && (
                 <AdminPasswordModal accent={pageAccent} adminModalPw={adminModalPw} setAdminModalPw={setAdminModalPw}
@@ -106,23 +128,21 @@ export default function App() {
 
             <div className="max-w-[1100px] mx-auto px-3 md:px-5 py-5 md:py-8 relative">
                 {adminOpen && adminUnlocked ? (
-                    <AdminPanel accent={pageAccent} projects={projects} setProjects={setProjects}
-                                editingProject={editingProject} setEditingProject={setEditingProject} fetchProjects={fetchProjects} />
-                ) : loading ? (
-                    <div className="flex items-center justify-center h-64">
-                        <span className="special-elite text-sm" style={{ color: "var(--sub)" }}>Loading...</span>
-                    </div>
+                    <Suspense fallback={<p>Loading editor…</p>}>
+                        <AdminPanel accent={pageAccent} projects={projects}
+                                    editingProject={editingProject} setEditingProject={setEditingProject} fetchProjects={fetchProjects} />
+                    </Suspense>
                 ) : (
                     <div className="relative overflow-hidden">
                         {animating && prevPage && (
                             <div className="absolute inset-0" style={{ transform: slideDir === "left" ? "translateX(-100%)" : "translateX(100%)", transition: "transform 0.35s ease" }}>
                                 <PageContent page={prevPage} accent={pageAccent} accentDark={accentDark} published={published}
-                                             navigate={navigate} openProject={openProject} viewingProject={null} setViewingProject={setViewingProject} />
+                                             navigate={navigate} openProject={openProject} viewingProject={null} setViewingProject={() => navigate("projects")} />
                             </div>
                         )}
                         <div style={{ animation: animating ? `slideIn${slideDir === "left" ? "Left" : "Right"} 0.35s ease forwards` : "none" }}>
-                            <PageContent page={page} accent={pageAccent} accentDark={accentDark} published={published}
-                                         navigate={navigate} openProject={openProject} viewingProject={viewingProject} setViewingProject={setViewingProject} />
+                            <PageContent page={current} gallery={gallery} accent={pageAccent} accentDark={accentDark} published={published}
+                                         navigate={navigate} openProject={openProject} viewingProject={viewingProject} setViewingProject={() => navigate("projects")} />
                         </div>
                     </div>
                 )}

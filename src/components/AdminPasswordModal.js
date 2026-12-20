@@ -2,7 +2,7 @@ export default function AdminPasswordModal({ accent, adminModalPw, setAdminModal
     return (
         <div className="fixed inset-0 z-[200] flex items-center justify-center" style={{ background: "rgba(0,0,0,0.72)" }}>
             <div className="p-8 w-[360px]" style={{ background: "var(--surface)", border: "3px solid var(--border)" }}>
-                <h2 className="special-elite uppercase tracking-widest text-base mb-5 pb-2" style={{ borderBottom: `2px solid ${accent}`, color: "var(--text)" }}>// Admin Access</h2>
+                <h2 className="special-elite uppercase tracking-widest text-base mb-5 pb-2" style={{ borderBottom: `2px solid ${accent}`, color: "var(--text)" }}>{"//"} Admin Access</h2>
                 <input type="password" value={adminModalPw}
                        onChange={e => setAdminModalPw(e.target.value)}
                        onKeyDown={e => e.key === "Enter" && onSubmit()}

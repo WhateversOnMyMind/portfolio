@@ -1,3 +1,4 @@
+import { follow } from "../routes";
 import { useState, useEffect, useRef } from "react";
 import SectionHeader from "../components/SectionHeader";
 import ProjectCard from "../components/ProjectCard";
@@ -64,11 +65,11 @@ export default function ProjectsPage({ accent, published, openProject, viewingPr
     if (viewingProject) {
         return (
             <div>
-                <span onClick={() => setViewingProject(null)}
+                <a href="/projects" onClick={follow(() => setViewingProject(null))}
                       className="special-elite text-xs uppercase cursor-pointer mb-5 inline-block"
                       style={{ color: accent, borderBottom: `1px solid ${accent}`, letterSpacing: "1px" }}>
                     &larr; Back to Projects
-                </span>
+                </a>
                 <div className="max-w-4xl p-4 md:p-8" style={{ border: "2px solid var(--border)", background: "var(--surface)" }}>
                     <h1 className="special-elite text-3xl mb-2" style={{ color: "var(--text)" }}>{viewingProject.title}</h1>
                     <div className="flex items-center gap-3 pb-4 mb-6" style={{ borderBottom: "2px solid var(--border)" }}>
@@ -88,7 +89,7 @@ export default function ProjectsPage({ accent, published, openProject, viewingPr
                     .prose-content h2 { font-family: 'Special Elite', monospace; font-size: 20px; margin: 28px 0 10px; border-bottom: 1px solid var(--divider); padding-bottom: 6px; color: var(--text); clear: both; }
                     .prose-content h3 { font-family: 'Special Elite', monospace; font-size: 16px; margin: 20px 0 8px; color: var(--text); clear: both; }
                     .prose-content img { max-width: 100%; border: 2px solid ${accent}; display: inline-block; vertical-align: middle; }
-                    .prose-content img:not([data-float="left"]):not([data-float="right"]) { margin: 4px 8px 4px 0; }
+                    .prose-content img:not([data-float="left"]):not([data-float="right"]) { margin: 4px 0; }
                     .prose-content::after { content: ''; display: table; clear: both; }
                     .prose-content iframe { width: 100%; aspect-ratio: 16/9; border: 2px solid ${accent}; margin: 16px 0; border-radius: 4px; display: block; }
                     .prose-content blockquote { border-left: 4px solid ${accent}; padding-left: 16px; color: var(--sub); font-style: italic; margin: 16px 0; }

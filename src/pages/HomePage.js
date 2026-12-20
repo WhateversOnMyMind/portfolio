@@ -1,3 +1,4 @@
+import { projectPath, follow } from "../routes";
 import SectionHeader from "../components/SectionHeader";
 import Btn from "../components/Btn";
 import ProjectCard from "../components/ProjectCard";
@@ -13,10 +14,10 @@ export default function HomePage({ accent, accentDark, published, navigate, open
                         This site is where I put things I've made or designed. It's a record more than a resume.
                     </p>
                     <div className="special-elite text-xs uppercase mb-6 pl-3" style={{ color: accent, borderLeft: `4px solid ${accent}`, letterSpacing: "2px" }}>
-                        // Electrical Engineering
+                        {"//"} Electrical Engineering
                     </div>
                     <div className="flex flex-wrap gap-3 items-center">
-                        <Btn onClick={() => navigate("projects")} style={{ background: accent }}>View Projects</Btn>
+                        <Btn href="/projects" onClick={follow(() => navigate("projects"))} style={{ background: accent }}>View Projects</Btn>
                         <a href="/osci-art"
                            className="special-elite uppercase text-xs tracking-widest px-4 py-2"
                            style={{ background: "#020c02", color: "#39ff14", border: "2px solid #39ff14", letterSpacing: "2px", boxShadow: "0 0 12px rgba(57,255,20,0.25)", transition: "box-shadow 0.15s", textDecoration: "none", display: "inline-block" }}
@@ -28,21 +29,21 @@ export default function HomePage({ accent, accentDark, published, navigate, open
                 </div>
                 <div className="flex flex-col gap-4">
                     <div className="p-4" style={{ border: "2px solid var(--border)", background: "var(--surface)" }}>
-                        <h3 className="special-elite text-xs uppercase pb-2 mb-3" style={{ color: accent, borderBottom: "1px solid var(--divider)", letterSpacing: "2px" }}>// Recent</h3>
+                        <h3 className="special-elite text-xs uppercase pb-2 mb-3" style={{ color: accent, borderBottom: "1px solid var(--divider)", letterSpacing: "2px" }}>{"//"} Recent</h3>
                         {published.length === 0
                             ? <p className="text-xs" style={{ color: "var(--muted)" }}>Nothing published yet.</p>
                             : <ul className="pl-4 text-xs space-y-1" style={{ color: "var(--sub)" }}>
                                 {published.slice(0, 4).map(p => (
-                                    <li key={p.id}><a onClick={() => openProject(p.id)} className="cursor-pointer hover:underline" style={{ color: accent }}>{p.title}</a></li>
+                                    <li key={p.id}><a href={projectPath(p.id)} onClick={follow(() => openProject(p.id))} className="cursor-pointer hover:underline" style={{ color: accent }}>{p.title}</a></li>
                                 ))}
                             </ul>}
                     </div>
                     <div className="p-4" style={{ border: "2px solid var(--border)", background: "var(--surface)" }}>
-                        <h3 className="special-elite text-xs uppercase pb-2 mb-3" style={{ color: accent, borderBottom: "1px solid var(--divider)", letterSpacing: "2px" }}>// Links</h3>
+                        <h3 className="special-elite text-xs uppercase pb-2 mb-3" style={{ color: accent, borderBottom: "1px solid var(--divider)", letterSpacing: "2px" }}>{"//"} Links</h3>
                         <ul className="pl-4 text-xs space-y-1" style={{ color: "var(--sub)" }}>
-                            <li><a onClick={() => navigate("resume")} className="cursor-pointer hover:underline" style={{ color: accent }}>Resume / CV</a></li>
-                            <li><a onClick={() => navigate("contact")} className="cursor-pointer hover:underline" style={{ color: accent }}>Get in Touch</a></li>
-                            <li><a onClick={() => navigate("projects")} className="cursor-pointer hover:underline" style={{ color: accent }}>All Projects</a></li>
+                            <li><a href="/resume" onClick={follow(() => navigate("resume"))} className="cursor-pointer hover:underline" style={{ color: accent }}>Resume / CV</a></li>
+                            <li><a href="/contact" onClick={follow(() => navigate("contact"))} className="cursor-pointer hover:underline" style={{ color: accent }}>Get in Touch</a></li>
+                            <li><a href="/projects" onClick={follow(() => navigate("projects"))} className="cursor-pointer hover:underline" style={{ color: accent }}>All Projects</a></li>
                         </ul>
                     </div>
                 </div>
@@ -50,8 +51,8 @@ export default function HomePage({ accent, accentDark, published, navigate, open
 
             <div className="mt-10">
                 <div className="flex justify-between items-baseline pb-2 mb-5" style={{ borderBottom: `3px solid ${accent}` }}>
-                    <h2 className="special-elite text-base uppercase tracking-widest" style={{ color: "var(--text)" }}>// Recent Projects</h2>
-                    <a onClick={() => navigate("projects")} className="special-elite text-xs uppercase cursor-pointer"
+                    <h2 className="special-elite text-base uppercase tracking-widest" style={{ color: "var(--text)" }}>{"//"} Recent Projects</h2>
+                    <a href="/projects" onClick={follow(() => navigate("projects"))} className="special-elite text-xs uppercase cursor-pointer"
                        style={{ color: accent, borderBottom: `1px solid ${accent}`, letterSpacing: "1px" }}>View All</a>
                 </div>
                 {published.length === 0

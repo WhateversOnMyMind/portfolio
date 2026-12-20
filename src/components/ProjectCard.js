@@ -1,10 +1,10 @@
+import { decode } from "html-entities";
+import { projectPath, follow } from "../routes";
 export default function ProjectCard({ p, onClick, accent }) {
-    const tmp = document.createElement("div");
-    tmp.innerHTML = p.body || "";
-    const txt = tmp.textContent || "";
+    const txt = decode((p.body || "").replace(/<[^>]*>/g, " ").trim()).slice(0, 200);
     const imgMatch = (p.body || "").match(/<img[^>]+src="([^"]+)"/);
     return (
-        <div onClick={onClick} className="cursor-pointer"
+        <a href={projectPath(p.id)} onClick={follow(onClick)} className="block min-w-0 cursor-pointer"
              style={{ border: "2px solid var(--border)", background: "var(--surface)", transition: "background 0.1s" }}
              onMouseEnter={e => e.currentTarget.style.background = "var(--hover)"}
              onMouseLeave={e => e.currentTarget.style.background = "var(--surface)"}>
@@ -17,6 +17,6 @@ export default function ProjectCard({ p, onClick, accent }) {
                 <div className="special-elite text-xs uppercase mb-2" style={{ color: "var(--muted)", letterSpacing: "1px" }}>{p.date}</div>
                 <p className="text-xs leading-relaxed" style={{ color: "var(--sub)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{txt}</p>
             </div>
-        </div>
+        </a>
     );
 }

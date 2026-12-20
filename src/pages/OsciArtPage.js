@@ -49,7 +49,7 @@ export default function OsciArtPage() {
                       boxShadow: "0 0 18px rgba(57,255,20,0.06)" }}>
           <h2 className="se" style={{ color: P_GREEN, fontSize: "11px", letterSpacing: "2px",
                                        textTransform: "uppercase", marginBottom: "10px" }}>
-            // Oscilloscope Vector Art
+            {"//"} Oscilloscope Vector Art
           </h2>
           <p style={{ fontSize: "14px", lineHeight: "1.75", color: "#777" }}>
             Designs generated on a CRT oscilloscope using custom PCBs with DAC and op-amp ICs.

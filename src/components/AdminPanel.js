@@ -6,16 +6,16 @@ import TextAlign from "@tiptap/extension-text-align";
 import Link from "@tiptap/extension-link";
 import { FloatResizeImage } from "../utils/imageExtension";
 import Youtube from "@tiptap/extension-youtube";
-import { supabase } from "../supabase";
+import { api } from "../api";
 import { compressImage } from "../utils/compressImage";
-import { uploadToR2, deleteFromR2 } from "../utils/r2";
+import { uploadToR2 } from "../utils/r2";
 import { VideoBlock } from "../utils/videoExtension";
 
 function parseFlairs(raw) {
     try { return JSON.parse(raw || "[]"); } catch { return []; }
 }
 
-export default function AdminPanel({ accent, projects, setProjects, editingProject, setEditingProject, fetchProjects }) {
+export default function AdminPanel({ accent, projects, editingProject, setEditingProject, fetchProjects }) {
     const [title, setTitle] = useState("");
     const [date, setDate] = useState(new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }));
     const [status, setStatus] = useState("draft");
@@ -35,8 +35,8 @@ export default function AdminPanel({ accent, projects, setProjects, editingProje
     useEffect(() => { fetchGallery(); }, []);
 
     const fetchGallery = async () => {
-        const { data } = await supabase.from("gallery").select("*").order("created", { ascending: false });
-        if (data) setGalleryImages(data);
+        try { setGalleryImages(await api("gallery")); }
+        catch (e) { alert(e.message); }
     };
 
     const handleImageUpload = async (file) => {
@@ -86,8 +86,8 @@ export default function AdminPanel({ accent, projects, setProjects, editingProje
             }
         }
         if (rows.length) {
-            const { error } = await supabase.from("gallery").insert(rows);
-            if (error) alert("DB insert failed: " + error.message);
+            try { await api("admin/gallery", "POST", rows); }
+            catch (e) { alert(e.message); }
         }
         setGalleryCaption("");
         await fetchGallery();
@@ -96,10 +96,10 @@ export default function AdminPanel({ accent, projects, setProjects, editingProje
 
     const deleteGalleryImage = async (id) => {
         if (!window.confirm("Delete this image?")) return;
-        const img = galleryImages.find(x => x.id === id);
-        if (img?.url) await deleteFromR2(img.url).catch(() => {});
-        await supabase.from("gallery").delete().eq("id", id);
-        setGalleryImages(prev => prev.filter(x => x.id !== id));
+        try {
+            await api("admin/gallery/" + id, "DELETE");
+            await fetchGallery();
+        } catch (e) { alert(e.message); }
     };
 
     const editor = useEditor({
@@ -145,10 +145,13 @@ export default function AdminPanel({ accent, projects, setProjects, editingProje
         },
     });
 
+    const loaded = useRef(null);
     useEffect(() => {
-        if (editingProject && editor) {
+        if (!editingProject) loaded.current = null;
+        if (editingProject && editor && loaded.current !== editingProject) {
             const p = projects.find(x => x.id === editingProject);
             if (p) {
+                loaded.current = editingProject;
                 setTitle(p.title);
                 setDate(p.date);
                 setStatus(p.status);
@@ -156,7 +159,7 @@ export default function AdminPanel({ accent, projects, setProjects, editingProje
                 editor.commands.setContent(p.body || "");
             }
         }
-    }, [editingProject, editor]);
+    }, [editingProject, editor, projects]);
 
     const clearEditor = () => {
         setEditingProject(null);
@@ -179,31 +182,35 @@ export default function AdminPanel({ accent, projects, setProjects, editingProje
         if (!title.trim()) return alert("Title required.");
         setSaving(true);
         const payload = { title, date, status, flairs: JSON.stringify(flairs), body: editor?.getHTML() || "", updated: Date.now() };
-        if (editingProject) {
-            const { error } = await supabase.from("projects").update(payload).eq("id", editingProject);
-            if (error) alert("Save failed: " + error.message);
-        } else {
-            const id = Date.now();
-            const { error } = await supabase.from("projects").insert([{ id, ...payload, created: id }]);
-            if (error) alert("Save failed: " + error.message);
-            else setEditingProject(id);
-        }
-        await fetchProjects();
-        setSaving(false);
-        setSaveMsg("Saved.");
-        setTimeout(() => setSaveMsg(""), 3000);
+        try {
+            if (editingProject) {
+                await api("admin/projects/" + editingProject, "PATCH", payload);
+            } else {
+                const id = Date.now();
+                await api("admin/projects", "POST", { id, ...payload, created: id });
+                setEditingProject(id);
+            }
+            await fetchProjects();
+            setSaveMsg("Saved.");
+            setTimeout(() => setSaveMsg(""), 3000);
+        } catch (e) { alert(e.message); }
+        finally { setSaving(false); }
     };
 
     const deleteProject = async (id) => {
         if (!window.confirm("Delete this project?")) return;
-        await supabase.from("projects").delete().eq("id", id);
-        if (editingProject === id) clearEditor();
-        await fetchProjects();
+        try {
+            await api("admin/projects/" + id, "DELETE");
+            if (editingProject === id) clearEditor();
+            await fetchProjects();
+        } catch (e) { alert(e.message); }
     };
 
     const togglePublish = async (id, currentStatus) => {
-        await supabase.from("projects").update({ status: currentStatus === "published" ? "draft" : "published" }).eq("id", id);
-        await fetchProjects();
+        try {
+            await api("admin/projects/" + id, "PATCH", { status: currentStatus === "published" ? "draft" : "published" });
+            await fetchProjects();
+        } catch (e) { alert(e.message); }
     };
 
     const tbBtn = (label, action, isActive = false) => (
@@ -339,7 +346,7 @@ export default function AdminPanel({ accent, projects, setProjects, editingProje
 
             {/* Document Registry */}
             <div className="mt-16 pt-8" style={{ borderTop: "3px solid var(--border)" }}>
-                <h3 className="special-elite text-sm uppercase mb-6 tracking-widest" style={{ color: accent }}>// Document Registry</h3>
+                <h3 className="special-elite text-sm uppercase mb-6 tracking-widest" style={{ color: accent }}>{"//"} Document Registry</h3>
                 <div className="grid gap-2">
                     {sorted.map(p => (
                         <div key={p.id} className="flex justify-between items-center p-4" style={{ border: "1px solid var(--border)", background: "var(--surface)" }}>
@@ -353,13 +360,14 @@ export default function AdminPanel({ accent, projects, setProjects, editingProje
                                 )}
                                 <div className="text-sm text-gray-500 mt-1 font-mono">{p.date} · ID: {p.id}</div>
                             </div>
+                            {p.managedInGit ? <span className="text-xs">Managed in Git</span> : (
                             <div className="flex gap-3 special-elite text-sm">
                                 <button onClick={() => setEditingProject(p.id)} className="hover:underline text-blue-700">Load</button>
                                 <button onClick={() => togglePublish(p.id, p.status)} className="hover:underline">
                                     {p.status === "published" ? "Unpublish" : "Publish"}
                                 </button>
                                 <button onClick={() => deleteProject(p.id)} className="hover:underline text-red-600">Drop</button>
-                            </div>
+                            </div>)}
                         </div>
                     ))}
                 </div>
@@ -367,7 +375,7 @@ export default function AdminPanel({ accent, projects, setProjects, editingProje
 
             {/* Gallery Management */}
             <div className="mt-16 pt-8" style={{ borderTop: "3px solid var(--border)" }}>
-                <h3 className="special-elite text-sm uppercase mb-6 tracking-widest" style={{ color: accent }}>// Personal Gallery</h3>
+                <h3 className="special-elite text-sm uppercase mb-6 tracking-widest" style={{ color: accent }}>{"//"} Personal Gallery</h3>
 
                 <div className="flex gap-3 mb-6 items-center flex-wrap">
                     <input value={galleryCaption} onChange={e => setGalleryCaption(e.target.value)}

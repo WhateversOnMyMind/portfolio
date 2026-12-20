@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "../supabase";
+import { api } from "../api";
 import SectionHeader from "../components/SectionHeader";
 
 function parseFlairs(raw) {
@@ -43,7 +43,7 @@ function ImageGrid({ items, accent, onSelect, getSrc, getAlt }) {
                      style={{ border: `2px solid ${accent}`, background: "var(--img-bg)", aspectRatio: "4/3" }}
                      onMouseEnter={e => e.currentTarget.style.opacity = "0.85"}
                      onMouseLeave={e => e.currentTarget.style.opacity = "1"}>
-                    <img src={getSrc(item)} alt={getAlt(item)}
+                    <img loading="lazy" src={getSrc(item)} alt={getAlt(item)}
                          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                 </div>
             ))}
@@ -51,15 +51,14 @@ function ImageGrid({ items, accent, onSelect, getSrc, getAlt }) {
     );
 }
 
-export default function GalleryPage({ accent, published }) {
+export default function GalleryPage({ accent, published, gallery = [] }) {
     const [tab, setTab] = useState("projects");
-    const [galleryImages, setGalleryImages] = useState([]);
+    const [galleryImages, setGalleryImages] = useState(gallery);
     const [lightbox, setLightbox] = useState(null);
     const [activeFlair, setActiveFlair] = useState(null);
 
     useEffect(() => {
-        supabase.from("gallery").select("*").order("created", { ascending: false })
-            .then(({ data }) => { if (data) setGalleryImages(data); });
+        api("gallery").then(setGalleryImages).catch(console.error);
     }, []);
 
     const switchTab = (newTab) => {
@@ -121,6 +120,7 @@ export default function GalleryPage({ accent, published }) {
             </div>
 
             {renderTab(tab)}
+            <noscript>{renderTab("personal")}</noscript>
 
             {lightbox && <Lightbox item={lightbox} accent={accent} onClose={() => setLightbox(null)} />}
         </div>

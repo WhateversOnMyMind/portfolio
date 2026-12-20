@@ -1,3 +1,4 @@
+import { pagePath, follow } from "../routes";
 import { useState } from "react";
 import { THEMES, PAGES } from "../constants";
 
@@ -20,9 +21,9 @@ export default function Nav({ accent, page, adminOpen, adminUnlocked, theme, swi
                 </div>
 
                 {/* Desktop page links */}
-                <div className="hidden md:flex flex-1">
+                <div className="desktop-links hidden md:flex flex-1">
                     {PAGES.map(p => (
-                        <a key={p} onClick={() => navigate(p)}
+                        <a key={p} href={pagePath(p)} onClick={follow(() => navigate(p))}
                            className="special-elite flex items-center px-4 text-white uppercase tracking-wide cursor-pointer text-xs"
                            style={linkStyle(p)}>
                             {p === "resume" ? "Resumé" : p}
@@ -63,7 +64,7 @@ export default function Nav({ accent, page, adminOpen, adminUnlocked, theme, swi
             {menuOpen && (
                 <div className="md:hidden sticky top-14 z-40" style={{ background: accent, borderBottom: "3px solid #222" }}>
                     {PAGES.map(p => (
-                        <a key={p} onClick={() => { navigate(p); setMenuOpen(false); }}
+                        <a key={p} href={pagePath(p)} onClick={follow(() => { navigate(p); setMenuOpen(false); })}
                            className="special-elite flex items-center px-6 py-3 text-white uppercase text-xs cursor-pointer"
                            style={{ borderBottom: "1px solid rgba(255,255,255,0.15)", background: page === p && !adminOpen ? "rgba(0,0,0,0.22)" : "transparent", letterSpacing: "2px" }}>
                             {p === "resume" ? "Resumé" : p}
