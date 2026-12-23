@@ -29,14 +29,18 @@ npx wrangler dev --local
 
 For the production move
 
-1. Sign in to the target account with Wrangler. Create a new empty D1 database with `npx wrangler d1 create portfolio`. Put its ID and the existing R2 bucket name into wrangler.jsonc in place of the two placeholders. Set the Worker variable R2_PUBLIC_URL to the existing media base URL if the editor should delete old gallery objects too.
-2. Use a private environment with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to run `npm run export`. Alternatively run `npm run export -- /private/path/to/export.json` with an object containing projects and gallery arrays. The script reads both tables including drafts, checks IDs and produces .migration/backup.json and .migration/import.sql. These contain private data. Keep them out of Git and the assets directory. The import includes the 윷 article. Do not run the seed-only import alongside it. Use a fresh export directory on retries.
-3. Apply the schema and import once. The SQL uses INSERT and fails on conflicts. Check row counts including drafts, titles, flairs, captions and representative media against the backup. Expect one extra published project for 윷. Any individual statement over the D1 limit stops export for review.
+1. Sign in with `npx wrangler login` and check the account with `npx wrangler whoami`. The `dongjae-portfolio` Worker configuration already targets the `portfolio` D1 database and the existing `portfolio` R2 bucket. The dashboard created the initial tables and indexes. Run the first migration to record it in Wrangler's migration history. It leaves existing tables and indexes intact. Verify their definitions match `migrations/0001_portfolio.sql` and both tables are empty before importing. Stop if they differ or contain data.
+2. Run `scripts/supabase-export.sql` in the Supabase SQL Editor, download the single result row as JSON outside the repo, then run `npm run export -- /private/path/to/export.json`. Alternatively run `npm run export` in a private environment with SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. The script reads both tables including drafts, checks IDs and produces .migration/backup.json and .migration/import.sql. These contain private data. Keep them out of Git and the assets directory. The import includes the 윷 article. Do not run the seed-only import alongside it. Use a fresh export directory on retries.
+3. Import once. The SQL uses INSERT and fails on conflicts. Check row counts including drafts, titles, flairs, captions and representative media against the backup. Expect one extra published project for 윷. Any individual statement over the D1 limit stops export for review.
 4. Set a fresh secret and deploy to the Worker preview hostname. Test /projects/yut, a pre-existing project, /gallery, /sitemap.xml, draft privacy and an admin edit. The 윷 post is editable through D1 after import.
 5. Attach the production domain only after verification. Keep Netlify and the original database intact for rollback until the new domain, uploads and existing media work. If necessary restore the original domain routing and reconcile edits made since export.
 
 ```sh
 npx wrangler d1 migrations apply DB --remote
+npx wrangler d1 execute DB --remote --command "SELECT name, sql FROM sqlite_schema WHERE tbl_name IN ('projects','gallery')"
+npx wrangler d1 execute DB --remote --command "SELECT (SELECT count(*) FROM projects) AS projects, (SELECT count(*) FROM gallery) AS gallery"
+
+# Only after checking the schema and both zero counts above
 npx wrangler d1 execute DB --remote --file .migration/import.sql
 npx wrangler d1 execute DB --remote --command "SELECT status, count(*) FROM projects GROUP BY status"
 npx wrangler d1 execute DB --remote --command "SELECT count(*) FROM gallery"

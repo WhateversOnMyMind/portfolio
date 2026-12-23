@@ -38,12 +38,15 @@ function cloudflare({DB, MEDIA, R2_PUBLIC_URL}) {
 
 async function media(request, bucket, key) {
   if (!mediaKey.test(key) || !["GET","HEAD"].includes(request.method)) return new Response(null,{status:404});
+  const wantsRange = request.method === "GET" && request.headers.has("Range");
   const object = request.method === "HEAD" ? await bucket.head(key) :
-    await bucket.get(key, {range:request.headers});
+    await bucket.get(key, wantsRange ? {range:request.headers} : undefined);
   if (!object) return new Response(null, {status:404});
   const headers = new Headers({"Accept-Ranges":"bytes", ETag:object.httpEtag, "X-Content-Type-Options":"nosniff"});
   object.writeHttpMetadata(headers);
-  const {size, range} = object;
+  // R2 may include range metadata even when the entire object was requested.
+  const {size} = object;
+  const range = wantsRange ? object.range : undefined;
   headers.set("Content-Length", range?.length ?? size);
   if (range) headers.set("Content-Range", "bytes " + range.offset + "-" + (range.offset + range.length - 1) + "/" + size);
   return new Response(object.body, {headers, status: range ? 206 : 200});

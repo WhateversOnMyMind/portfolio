@@ -36,9 +36,11 @@ function literal(value) {
 }
 
 const local = source === "--seed-only";
-const data = local ? {projects:[],gallery:[]} : source ? JSON.parse(await readFile(source, "utf8")) :
+const input = local ? {projects:[],gallery:[]} : source ? JSON.parse(await readFile(source, "utf8")) :
   {projects:await exportRows("projects"),gallery:await exportRows("gallery")};
-if (!Array.isArray(data.projects) || !Array.isArray(data.gallery)) throw Error("Expected projects and gallery arrays");
+// Supabase SQL Editor wraps the single result row in an array on JSON download.
+const data = Array.isArray(input) && input.length === 1 ? input[0] : input;
+if (!Array.isArray(data?.projects) || !Array.isArray(data?.gallery)) throw Error("Expected projects and gallery arrays");
 if (!local) await writeFile(folder + "/backup.json", JSON.stringify(data), {flag:"wx",mode:0o600});
 data.projects.push(yut);
 const sql = [];

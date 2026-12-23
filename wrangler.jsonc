@@ -1,9 +1,13 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "dongjae-portfolio",
+  "account_id": "f16ca94f69f2c080a6fe116173ab733d",
   "main": "server/worker.mjs",
   "compatibility_date": "2026-03-17",
   "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "R2_PUBLIC_URL": "https://pub-17dc0730a7a245faac3250b140f177ae.r2.dev"
+  },
   "assets": {
     "directory": "./build",
     "binding": "ASSETS",
@@ -13,11 +17,11 @@
     {
       "binding": "DB",
       "database_name": "portfolio",
-      "database_id": "replace-with-d1-id",
+      "database_id": "1f1c7140-2422-4d28-8d89-bc9782fb8aad",
       "migrations_dir": "migrations"
     }
   ],
   "r2_buckets": [
-    { "binding": "MEDIA", "bucket_name": "replace-with-existing-r2-bucket" }
+    { "binding": "MEDIA", "bucket_name": "portfolio" }
   ]
 }
